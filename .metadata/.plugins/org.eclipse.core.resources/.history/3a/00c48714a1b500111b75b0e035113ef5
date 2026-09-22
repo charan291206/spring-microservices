@@ -1,0 +1,22 @@
+server.port=8080
+
+spring.application.name=api-gateway
+
+# Service Discovery Route Definitions
+spring.cloud.gateway.discovery.locator.enabled=true
+spring.cloud.gateway.discovery.locator.lower-case-service-id=true
+
+spring.cloud.gateway.routes[0].id=user-service
+spring.cloud.gateway.routes[0].uri=lb://user-service
+spring.cloud.gateway.routes[0].predicates[0]=Path=/users/**
+
+spring.cloud.gateway.routes[1].id=weather-service
+spring.cloud.gateway.routes[1].uri=lb://weather-service
+spring.cloud.gateway.routes[1].predicates[0]=Path=/weather/**
+
+spring.cloud.gateway.routes[2].id=irrigation-service
+spring.cloud.gateway.routes[2].uri=lb://irrigation-service
+spring.cloud.gateway.routes[2].predicates[0]=Path=/irrigation/**
+
+# Eureka Client Registration
+eureka.client.service-url.defaultZone=http://localhost:8761/eureka/
