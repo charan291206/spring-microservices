@@ -1,4 +1,3 @@
-
 package com.klu.service;
 
 import java.util.Date;
@@ -7,6 +6,7 @@ import java.util.Map;
 
 import javax.crypto.SecretKey;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import io.jsonwebtoken.Claims;
@@ -15,39 +15,44 @@ import io.jsonwebtoken.security.Keys;
 
 @Service
 public class JWTService {
-private final String SECRET = "asjflkjklwejrkljlkajlkjlkdsajflkwejrlkjaklsdf";
 
-public SecretKey getSignKey() {
-return Keys.hmacShaKeyFor(SECRET.getBytes());
-}
+    @Value("${jwt.secret}")
+    private String secret;
 
-public String generateJWT(Map<String, String> u1, String role, Long id) {
-Map<String, String> claim = new HashMap<>();
-claim.put("un", u1.get("username"));
-claim.put("role", role);
-claim.put("id", id.toString());
-return Jwts.builder()
-.claims(claim)
-.issuedAt(new Date())
-.setExpiration(new Date(new Date().getTime() + 86400000))
-.signWith(getSignKey())
-.compact();
-}
-public Map<String, String> validateJWT (String token) throws Exception {
-Claims claim = Jwts.parser()
-.verifyWith(getSignKey())
-.build()
-.parseSignedClaims(token)
-.getPayload();
-if(claim == null || claim.getExpiration().before(new Date())) {
-throw new Exception("Token Invalid!");
-}
-Map<String, String> parsedJWT = new HashMap<>();
-parsedJWT.put("username", claim.get("un").toString());
-parsedJWT.put("role", claim.get("role").toString());
-parsedJWT.put("id", claim.get("id").toString());
-return parsedJWT;
-}
+    @Value("${jwt.expiration-ms}")
+    private long expirationMs;
 
+    private SecretKey getSignKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes());
+    }
 
+    public String generateJWT(String username, Integer role, Long id) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("role", role);
+        claims.put("id", id);
+
+        Date now = new Date();
+        return Jwts.builder()
+                .claims(claims)
+                .subject(username)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expirationMs))
+                .signWith(getSignKey())
+                .compact();
+    }
+
+    // Throws JwtException if the token is invalid, tampered with, or expired
+    public Map<String, Object> validateJWT(String token) {
+        Claims claims = Jwts.parser()
+                .verifyWith(getSignKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+
+        Map<String, Object> parsed = new HashMap<>();
+        parsed.put("username", claims.getSubject());
+        parsed.put("role", claims.get("role"));
+        parsed.put("id", claims.get("id"));
+        return parsed;
+    }
 }
